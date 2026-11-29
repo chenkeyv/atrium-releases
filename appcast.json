@@ -1,5 +1,24 @@
 [
   {
+    "version": "0.33.0",
+    "tag": "v0.33.0",
+    "title": "Atrium 0.33.0",
+    "prerelease": false,
+    "published_at": "2026-11-29T01:25:21Z",
+    "url": "https://github.com/chenkeyv/atrium-releases/releases/tag/v0.33.0",
+    "notes": "This release replaces Atrium's self-signed TLS with plain HTTP and WebSocket for remote access, including direct connections from another Mac. The certificate that used to be generated on the host, the fingerprint shown in Settings, and the \"Trust this Mac\" card on the client are all gone: a remote now needs only an address, a port and the remote access password. The password gate, sessions, Origin checks, lockout and the unauthenticated-connection limits are unchanged. Browsers can finally open the web client on iPhone, iPad and Mac, where the old certificate without a subject alternative name was rejected outright.\n\n## Changed\n\n- **Remote server (`RemoteServerCore`, `RemoteAccess`, `RemoteAccessSecurity`)**:\n  - `atrium-remote` serves HTTP/1.1 and WebSocket without a TLS context. `--cert`, `--key` and `--fingerprint` are gone, and the daemon no longer runs `openssl` to create `cert.pem`/`key.pem` or to compute a pin.\n  - Session cookies keep `HttpOnly; SameSite=Strict` but drop `Secure`, which a browser would refuse to send back over HTTP. `Strict-Transport-Security` is no longer sent, and the Content-Security-Policy allows `ws:` as well as `wss:`.\n  - The Origin check accepts `http` as well as `https`, so a host behind a TLS-terminating reverse proxy keeps working.\n  - `NIOSSL`/`NIOTLS` remain only for the PostgreSQL client's `TLSConfiguration`; `atrium-remote` and the test target no longer link them.\n- **Direct connections (`DirectTunnel`, `RemoteHosts`, `RemoteWeb`)**:\n  - The client connects with a plain HTTP upgrade: no TLS handshake, no SNI, no custom verification callback, and no pinned fingerprint. A refused password still stops the tunnel and waits for the person instead of retrying.\n  - The upgrade request's `Host` header always carries the port, bracketed for IPv6.\n- **Discovery and Settings (`Bonjour`, `RemotePage`, `RemoteHostFormCards`)**:\n  - Bonjour no longer advertises a certificate pin (`fp`), and an older host's `fp` is ignored when parsing. A discovered host fills in the name and `host:port` as before.\n  - Settings › Remote drops the fingerprint row, its copy button and the first-connection card; the remote form explains that direct connections use a port and password over an unencrypted link.\n  - The remote access switch now says the link is not encrypted and to use it only on a trusted network.\n\n## Removed\n\n- `DirectPromptCard`, `DirectPromptUI`, `DirectFingerprints`, `RemoteFingerprint` and the unused localization keys behind them.\n- The `fingerprint` field in `RemoteConfig` and `RemoteAccessStatus`. An existing `config.json` keeps loading; the unknown key is ignored, and `cert.pem`, `key.pem` and `root.pem` in the remote access directory can be deleted.\n\n## Security\n\n- **The remote access port is now cleartext.** The password, the session cookie and every task message cross the network unencrypted, so use remote access only on a home LAN, or through an encrypted tunnel such as Tailscale, WireGuard or Surge Ponte. Do not expose the port to the internet, and avoid public Wi-Fi.\n- The password gate, the per-source lockout, the Origin check and the 32-connection unauthenticated limit still keep other devices out; they do not stop an eavesdropper on the same network.\n\n## Migration\n\n- Update **both** Macs. An old client cannot talk to a new host's plain listener, and a new client cannot talk to an old host's TLS listener; the remote row reports the failed connection until both sides run 0.33.0.\n- The port stays the same (default 7443). Bookmarks and URLs change from `https://host:7443/` to `http://host:7443/`, and the host's old certificate no longer needs to be trusted or removed from any keychain.\n\n## Verification\n\n- `swift build --build-tests` passes.\n- Focused suites pass: 79 tests across `RemoteAccessSecurityTests`, `RemoteWebTests`, `RemoteHardeningTests`, `DirectRemoteTests`, `BonjourTests`, `RemotePageTests`, `DialogCardsTests` and `CodexPluginSkillTests`.\n- `npm test` passes 149 web client tests, and the harness `WebSocketFramingTests` pass 9.\n- Not covered by these runs: a live two-Mac direct connection and the browser harness against a packaged `web/dist`.\n\n## Requirements\n\n- Apple silicon Mac running macOS 27 or later.\n",
+    "assets": [
+      {
+        "name": "Atrium-0.33.0-macos-arm64.zip",
+        "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.33.0/Atrium-0.33.0-macos-arm64.zip"
+      },
+      {
+        "name": "Atrium-0.33.0-macos-arm64.zip.sha256",
+        "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.33.0/Atrium-0.33.0-macos-arm64.zip.sha256"
+      }
+    ]
+  },
+  {
     "version": "0.32.0",
     "tag": "v0.32.0",
     "title": "Atrium 0.32.0",
@@ -357,25 +376,6 @@
       {
         "name": "Atrium-0.25.2-macos-arm64.zip.sha256",
         "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.25.2/Atrium-0.25.2-macos-arm64.zip.sha256"
-      }
-    ]
-  },
-  {
-    "version": "0.25.1",
-    "tag": "v0.25.1",
-    "title": "Atrium 0.25.1",
-    "prerelease": false,
-    "published_at": "2026-11-20T14:30:25Z",
-    "url": "https://github.com/chenkeyv/atrium-releases/releases/tag/v0.25.1",
-    "notes": "This update adds direct keyboard shortcuts for switching top-level workspaces and selecting Terminal and Browser tabs.\n\n## Added\n\n- **Workspace switching with `⌥1` / `⌥2` / `⌥3`**: Switch between **Tasks** (`⌥1`), **Terminal** (`⌥2`), and **Browser** (`⌥3`) from any window (main window, Scratch Terminal, and Software Update) and any focused input surface (composer, Ghostty terminal, `WKWebView`, or embedded Neovim), without leaking Option characters or Meta escape sequences, while yielding when a modal dialog or Settings layer is open.\n- **Terminal and Browser tab switching with `⌘1`–`⌘9`**: Added `Terminal › Switch Tab` (`Tab 1`–`Tab 8` and `Last Tab` on `⌘9`) and view-level `⌘1`–`⌘9` handling in `TerminalDrawerView` and `BrowserWorkspaceView`. Standalone terminals (global Terminal workspace and Scratch Terminal) always respond to `⌘1`–`⌘9`, while the per-task terminal drawer intercepts them only when focus is inside the drawer so `⌘1` continues toggling the timeline in conversation and editor views.\n- **Toolbar hints & localization**: Updated the workspace tab tooltips (`Tasks (⌥1)`, `Terminal (⌥2)`, `Browser (⌥3)`) with Simplified Chinese translations and automatically focus the global terminal when switching to it via `⌥2`.\n\n## Requirements\n\n- Apple silicon Mac running macOS 27 or later.\n",
-    "assets": [
-      {
-        "name": "Atrium-0.25.1-macos-arm64.zip",
-        "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.25.1/Atrium-0.25.1-macos-arm64.zip"
-      },
-      {
-        "name": "Atrium-0.25.1-macos-arm64.zip.sha256",
-        "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.25.1/Atrium-0.25.1-macos-arm64.zip.sha256"
       }
     ]
   }
