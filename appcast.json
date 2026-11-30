@@ -1,5 +1,24 @@
 [
   {
+    "version": "0.33.2",
+    "tag": "v0.33.2",
+    "title": "Atrium 0.33.2",
+    "prerelease": false,
+    "published_at": "2026-11-30T17:00:52Z",
+    "url": "https://github.com/chenkeyv/atrium-releases/releases/tag/v0.33.2",
+    "notes": "Streaming output no longer makes the whole app sluggish. Two terminal tabs that keep printing used to leave every hidden tab's renderer parsing and relaying in the background; a terminal surface is now released two seconds after its tab stops being shown, and the next visit reattaches to the same shell (the daemon keeps the PTY and replays its ring). A conversation whose tool-use preview streams used to re-hash the whole output and rebuild the turn's text layout on every chunk; the transcript now keeps cheap fingerprints, the preview reconfigures only the row that changed, and ACP v2 text chunks stay one growing block instead of one block per chunk.\n\n## Performance\n\n- **Hidden terminal tabs (`TerminalStore`, `TerminalDrawerPresenter`, `TerminalDrawerView`)**:\n  - Each drawer reports the terminal it actually shows; surfaces that no drawer shows are released after `hiddenSurfaceGrace` (2 s). A quick tab switch cancels the pending release, so the visible surface is never torn down.\n  - Releasing closes the Ghostty renderer and its relay, not the shell. The daemon keeps the PTY and its 8 MB replay ring; showing the tab again creates a surface and reattaches.\n  - A drawer outside a window, hidden, or showing no terminal releases its surface; `viewDidMoveToWindow`, `viewDidHide` and `viewDidUnhide` re-evaluate it.\n  - Creating a surface outside a drawer snapshot (a prefill or focus) also enters the same retention pass, so it cannot outlive its grace.\n- **Tool-use preview (`ConversationTurn`, `ThoughtRuns`, `ActivityRowView`, `RollingToolViewportView`)**:\n  - `ConversationTurn.version(of:)` no longer hashes every byte of every item on each chunk; item revisions plus text lengths and edges identify changes.\n  - A new `layoutVersion` covers only what the text layout reads (prompt, messages, notices, counts, duration, usage). Tool output changes the activity row, not the turn's text layout.\n  - `ActivityRowView` keeps a build key for the summary, plan and worker chrome and skips `rebuild()` when it did not change; a running preview is reconfigured in place.\n  - `RollingToolViewportView` remembers each row's revision and reuses unchanged rows. A subtask row also follows its child calls' counts, which arrive without a parent revision change.\n  - `ThoughtRun`/`PreviewRow` exposes the row revision used for that reuse.\n- **ACP v2 (`ACPv2Translator`)**: consecutive `tool_call_content_chunk` text is merged into the last text block. The whole content array is re-emitted on every update, so a block per chunk made both the payload and every later scan quadratic.\n- **Command results (`ToolOutputNormalizer`)**: the exit-code line is stripped by reading only the last 96 characters, and the command envelope is decoded from the last text block only, so a streamed output is not read again on every frame.\n\n## Verification\n\n- `swift build` and `swift build --build-tests` pass.\n- Full `swift test` passes with `CFFIXED_USER_HOME` under `.build/`.\n- The range-strip layout test pins a mid-month date, and the shell acceptance test measures the list's first entry from the list's top, so a range strip or a day marker above it is no longer mistaken for a second title inset.\n- New regressions: an 8 MB tool output with 300 further updates stays under the time bound; 200 streamed chunks do not rebuild the activity chrome; an unchanged preview row keeps its view; a subtask row follows a child call; a hidden surface is released after the grace, and switching back immediately keeps it.\n- In the isolated harness, two terminal tabs flooded at once left the hidden surface with `attachCount` 0 and the visible one at 1; switching back reversed them. The live tool-preview harness run was not completed; the 200-chunk regression covers that path.\n- Python unittests pass.\n\n## Requirements\n\n- Apple silicon Mac running macOS 27 or later.\n\nThis release supersedes the unpublished v0.33.1 tag. The app is identical; only the two date-sensitive tests above changed.\n",
+    "assets": [
+      {
+        "name": "Atrium-0.33.2-macos-arm64.zip",
+        "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.33.2/Atrium-0.33.2-macos-arm64.zip"
+      },
+      {
+        "name": "Atrium-0.33.2-macos-arm64.zip.sha256",
+        "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.33.2/Atrium-0.33.2-macos-arm64.zip.sha256"
+      }
+    ]
+  },
+  {
     "version": "0.33.0",
     "tag": "v0.33.0",
     "title": "Atrium 0.33.0",
@@ -357,25 +376,6 @@
       {
         "name": "Atrium-0.25.3-macos-arm64.zip.sha256",
         "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.25.3/Atrium-0.25.3-macos-arm64.zip.sha256"
-      }
-    ]
-  },
-  {
-    "version": "0.25.2",
-    "tag": "v0.25.2",
-    "title": "Atrium 0.25.2",
-    "prerelease": false,
-    "published_at": "2026-11-20T15:28:45Z",
-    "url": "https://github.com/chenkeyv/atrium-releases/releases/tag/v0.25.2",
-    "notes": "This update fixes spacing and alignment inside the top-bar workspace switcher.\n\n## Fixed\n\n- **Workspace tab spacing (`ToolbarViewTabsView`)**: Replaced default `NSButton` image/title layout with a dedicated `ToolbarTabButton` layout that enforces uniform outer (`2 pt`), inter-segment (`2 pt`), horizontal (`10 pt`), icon-to-title (`5 pt`), title-to-dot (`6 pt`), and dot-to-count (`4 pt`) spacing with symmetric padding across Tasks, Terminal, and Browser tabs in both English and Simplified Chinese.\n- **Stable widths & alignment**: Accounted for `NSTextField` alignment rect insets and SF Symbol full image sizes, and reserved medium-weight title width so switching between workspaces no longer shifts adjacent tabs.\n\n## Requirements\n\n- Apple silicon Mac running macOS 27 or later.\n",
-    "assets": [
-      {
-        "name": "Atrium-0.25.2-macos-arm64.zip",
-        "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.25.2/Atrium-0.25.2-macos-arm64.zip"
-      },
-      {
-        "name": "Atrium-0.25.2-macos-arm64.zip.sha256",
-        "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.25.2/Atrium-0.25.2-macos-arm64.zip.sha256"
       }
     ]
   }
