@@ -1,5 +1,24 @@
 [
   {
+    "version": "0.33.4",
+    "tag": "v0.33.4",
+    "title": "Atrium 0.33.4",
+    "prerelease": false,
+    "published_at": "2026-12-01T07:13:40Z",
+    "url": "https://github.com/chenkeyv/atrium-releases/releases/tag/v0.33.4",
+    "notes": "Streaming output no longer redraws more of the window than it changes. A chief's workbench was drawn again on every chunk of any of its workers, and each draw scanned every tool output of its transcript twice and rebuilt every worker row; daemon changes notified every reader of the session list even when nothing had been removed, so a terminal title or a streamed chunk re-ran the timeline, toolbar, menus and panes. The Help menu also gains a capture that records where the app and its daemon spend CPU while they are slow.\n\n## Performance\n\n- **Chief workbench (`WorkerLinks`, `ChiefWorkbenchView`, `ComposerView`)**:\n  - The `session_create` marker is found with `memmem` over the output bytes instead of Foundation's character-by-character `contains`, and each call's marker is read once and kept per transcript item until the item changes.\n  - Worker rows are reconfigured in place rather than rebuilt, and an unchanged workbench is not drawn again.\n  - The composer refreshes only when the pane hands it a new timer or file list.\n- **Daemon notifications (`SessionStore`, `Session`, `TerminalStore`)**:\n  - Sessions are removed from the observed list only when a change removes some, so a terminal title or a streamed chunk no longer notifies every reader.\n  - A replica's timeline is written only when it differs, its default configuration is built aside, and pending terminals are dropped only when one arrived.\n\n## Capture a performance sample\n\nHelp ▸ Capture Performance Sample (Option-Shift-Command-S) runs `/usr/bin/sample` on the app and, when it is on this Mac, its daemon for 5 seconds. The CPU each of their process trees and WindowServer used meanwhile is written beside the samples under `~/Library/Logs/Atrium/Samples`; the newest 20 captures are kept. The tools run as child processes, so the item still works while the app is slow; the folder is shown in Finder and reported in the window.\n\n## Verification\n\n- `swift build` passes.\n- Full `swift test` passes with `CFFIXED_USER_HOME` under `.build/`: all seven test targets.\n- New regressions: only the calls whose marker changed are read again; the marker search finds whole bytes only; the same timeline does not reach its readers twice; a terminal title leaves the session list alone while a removal still reaches it; an unchanged workbench is not drawn again and rows keep their actions; a refused sample target is reported and the others kept; only the newest captures stay; the menu item says it is capturing until the folder is shown.\n- Python unittests pass.\n\n## Requirements\n\n- Apple silicon Mac running macOS 27 or later.\n",
+    "assets": [
+      {
+        "name": "Atrium-0.33.4-macos-arm64.zip",
+        "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.33.4/Atrium-0.33.4-macos-arm64.zip"
+      },
+      {
+        "name": "Atrium-0.33.4-macos-arm64.zip.sha256",
+        "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.33.4/Atrium-0.33.4-macos-arm64.zip.sha256"
+      }
+    ]
+  },
+  {
     "version": "0.33.3",
     "tag": "v0.33.3",
     "title": "Atrium 0.33.3",
@@ -357,25 +376,6 @@
       {
         "name": "Atrium-0.25.5-macos-arm64.zip.sha256",
         "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.25.5/Atrium-0.25.5-macos-arm64.zip.sha256"
-      }
-    ]
-  },
-  {
-    "version": "0.25.4",
-    "tag": "v0.25.4",
-    "title": "Atrium 0.25.4",
-    "prerelease": false,
-    "published_at": "2026-11-23T23:59:31Z",
-    "url": "https://github.com/chenkeyv/atrium-releases/releases/tag/v0.25.4",
-    "notes": "This update relaxes remote access network restrictions so any reachable IPv4/IPv6 network address or reverse proxy can connect while keeping TLS 1.3, password/lockout, certificate pinning, and CSRF protections intact, and drops the legacy network scope model.\n\n## Changed\n\n- **Wildcard dual-stack binding (`RemoteHostBinding`, `RemoteServer`, `BonjourRecordCodec`)**: Remote access now listens on `0.0.0.0` and `::` (with `IPV6_V6ONLY` when IPv4 is also bound, graceful fallback on IPv4-only systems, and IPv4-mapped IPv6 client address normalization) instead of restricting listeners to per-scope addresses; isolated test-harness runs remain on `127.0.0.1`. Bonjour continues advertising on the local network when binding wildcard addresses.\n- **Reachable address display (`RemoteHostBinding`, `RemoteAddressFormat`, `RemotePage`)**: `remote/status` lists all reachable non-loopback IPv4 and IPv6 addresses (Tailscale IPv4/IPv6, private LAN IPv4, public/other routable IPv4 & IPv6) plus `127.0.0.1`, filtering out unspecified, APIPA, proxy fake-IP TUN (`198.18.0.0/15`), multicast, reserved, and link-local IPv6 addresses. **Settings › Remote** labels Tailscale, Local Network, and Localhost (`本机`) addresses, truncates long IPv6 endpoints in the middle, and updates the subtitle in English and Simplified Chinese.\n- **Reverse-proxy & cross-site navigation support (`RemoteOriginCheck`, `DirectTunnel`)**: Safe static `GET`/`HEAD` requests to Atrium Web are allowed across `Sec-Fetch-Site` while `POST` mutations and WebSocket upgrades continue enforcing same-origin checks. `Origin` validation normalizes case and default ports (`:443`/`:80`) and matches against `Host`, `X-Forwarded-Host`, `X-Forwarded-Port`, `X-Forwarded-Proto`, and RFC 7239 `Forwarded`. Direct Mac connections now send TLS SNI (for DNS hostnames) and the actual target `Host` header so domain-based reverse proxies work out of the box.\n\n## Removed\n\n- **Legacy network scopes (`RemoteScope`, `scopes`)**: Removed `RemoteScope`, the `scopes` field/parameter from `RemoteConfig`, `RemoteAccessStatus`, `remote/set_config`, and `SessionStore.setRemoteAccess`, and the **Scope** checkboxes from **Settings › Remote › Advanced…** (existing `config.json` files continue decoding cleanly while ignoring legacy keys).\n\n## Requirements\n\n- Apple silicon Mac running macOS 27 or later.\n",
-    "assets": [
-      {
-        "name": "Atrium-0.25.4-macos-arm64.zip",
-        "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.25.4/Atrium-0.25.4-macos-arm64.zip"
-      },
-      {
-        "name": "Atrium-0.25.4-macos-arm64.zip.sha256",
-        "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.25.4/Atrium-0.25.4-macos-arm64.zip.sha256"
       }
     ]
   }
