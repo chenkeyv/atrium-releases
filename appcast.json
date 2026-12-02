@@ -1,5 +1,24 @@
 [
   {
+    "version": "0.35.0",
+    "tag": "v0.35.0",
+    "title": "Atrium 0.35.0",
+    "prerelease": false,
+    "published_at": "2026-12-02T04:13:33Z",
+    "url": "https://github.com/chenkeyv/atrium-releases/releases/tag/v0.35.0",
+    "notes": "Atrium now separates agent replies, live thinking, and tool calls into distinct preview sections, increases and configures per-turn model call budgets to prevent premature cutoffs, and introduces sandboxed Python Code Mode (`run_code`) for multi-step tool orchestration.\n\n## Changes\n\n- **Separated Conversation Preview & Activity Filtering (`TurnBlocks`, `ConversationTurnView`, `ActivityRowView`, `LiveThoughtPreviewView`, `ToolRowViews`, `ConversationFoldState`, `StickyToolBar`, `AppKitConversationScroll`, `ConversationPane`, `ThoughtRuns`)**:\n  - Interleaved chronological turn segments render every non-empty `agent` reply directly in the conversation stream as full Markdown separated by per-segment `ActivityRowView` summaries, with per-reply `\"Copy This Item\"` support and multi-segment sticky toolbar tracking (`StickyToolBarID`).\n  - Added dedicated `LiveThoughtPreviewView` displaying a 6-line live thinking tail with inline full-text expansion above tool-only `RollingToolViewportView` while a turn runs, keeping thinking out of the rolling tool preview.\n  - Added `ActivityFilterBarView` (`All / Tools / Thoughts`) to expanded activity lists when both tools and thoughts are present, automatically resetting `.thoughts` back to `.all` when selecting a tool call.\n- **Turn Request Budget & Noise Throttling (`AgentRuntimeSettings`, `AgentSession`, `NativeRuntime`, `AgentServer`, `AgentPage`, `BackgroundTasks`, `SystemPrompt`, `AgentTools`)**:\n  - Added `AgentRuntimeSettings` (`~/.config/atrium/agent-settings.json`, `ATRIUM_AGENT_MAX_CALLS`, `ATRIUM_AGENT_CODE_MODE`) raising default `maxTurnCalls` from `200` to `400` (`50...2000` range) and exposing `Execution` toggles in `Settings ▸ Agent`.\n  - Injected soft budget notices and final 3-call wrap-up notices in `AgentSession.runLoop` so turns summarize cleanly before hitting `.maxTurnRequests`.\n  - Added 15-second cooldown throttling, consecutive duplicate coalescing, and 20-line chunk caps for running `stream_events` background notifications while preserving immediate completion delivery.\n- **Code Mode (`CodeModeRunner`, `AgentSession`, `AgentTools`, `Localizable.xcstrings`)**:\n  - Added `run_code`, executing sandboxed Python 3 scripts over a multiplexed stdio JSON-RPC bridge with helpers (`read`, `list_dir`, `glob`, `grep`, `edit`, `write`, `bash`, `recall`, `memory_search`, `web_fetch`, `call_tool`, `parallel([...])`), Seatbelt sandbox enforcement, secret redaction, `SessionFileEdits` diff/location propagation, process-group timeout/cancellation cleanup, and 60-call/32 KB UTF-8-safe bounds.\n  - Strictly excluded `run_code` from read-only `explore` subagents and nested disallowed tools (`run_code`, `delegate`, `monitor`, `ask_user`, background `bash`).\n\n## Verification\n\n- Full `swift test` passes with `LIBDISPATCH_COOPERATIVE_POOL_STRICT=1` and isolated `CFFIXED_USER_HOME`: 3,243 tests across all seven test targets (`AtriumUITests` 1,355, `AtriumCoreTests` 1,369, `AtriumAgentTests` 372, `AtriumNvimTests` 65, `ACPTests` 64, `AtriumSyntaxTests` 14, `AtriumComputerTests` 4).\n- Python unittests (`python3 -m unittest discover -s scripts -p 'test_*.py'`, 72 tests) pass.\n\n## Requirements\n\n- Apple silicon Mac running macOS 27 or later.\n",
+    "assets": [
+      {
+        "name": "Atrium-0.35.0-macos-arm64.zip",
+        "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.35.0/Atrium-0.35.0-macos-arm64.zip"
+      },
+      {
+        "name": "Atrium-0.35.0-macos-arm64.zip.sha256",
+        "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.35.0/Atrium-0.35.0-macos-arm64.zip.sha256"
+      }
+    ]
+  },
+  {
     "version": "0.34.1",
     "tag": "v0.34.1",
     "title": "Atrium 0.34.1",
@@ -357,25 +376,6 @@
       {
         "name": "Atrium-0.27.0-macos-arm64.zip.sha256",
         "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.27.0/Atrium-0.27.0-macos-arm64.zip.sha256"
-      }
-    ]
-  },
-  {
-    "version": "0.26.0",
-    "tag": "v0.26.0",
-    "title": "Atrium 0.26.0",
-    "prerelease": false,
-    "published_at": "2026-11-24T12:10:49Z",
-    "url": "https://github.com/chenkeyv/atrium-releases/releases/tag/v0.26.0",
-    "notes": "This update introduces Atrium's native in-process agent runtime inside `atriumd`, adds background tasks, event monitors, `ask_user`, and `web_fetch` tools, and upgrades conversation formatting and built-in tool ergonomics across the board.\n\n## Added\n\n- **Native in-process Atrium agent runtime (`AgentProtocol.native`, `AtriumNativeRuntime`, `AtriumNativeConnection`, `atriumd`)**:\n  - Runs the built-in `atrium` agent directly inside `atriumd` without launching per-session `atrium-agent` subprocesses or JSON-RPC stdio hops, while preserving standalone ACP CLI/custom-command fallback.\n  - Adds shared TTL-cached and in-flight-coalesced `ModelCatalog` provider model lookups, direct in-process `DaemonServer` bridges (`directAutomation(for:)`, `directChief(for:)`), typed `DirectAtriumConnection.contextSection(_:)` and `CreateElicitationRequest` routing, native `forkSession`, and skip-replay `continueSession(..., replay: false)`.\n  - Adds event-driven autonomous idle wakeups for background completions and monitor events with stoppable `BackgroundWork.Kind.turn` progress rows, user-prompt preemption, and a consecutive autonomous turn cap.\n- **Background tasks and event monitors (`BackgroundTaskManager`, `monitor`, `background_task`)**:\n  - Supports asynchronous `bash` (`run_in_background: true`) commands and event-streaming `monitor` scripts with Seatbelt sandbox enforcement parity, incremental cursors (`background_task` `list`, `output`, `wait`, `stop`), unread event injection, live output previews and Stop controls in `PinnedWorkView`, `_atrium/stop_background_work` RPC support, and orphan process-group cleanup on session close.\n- **Interactive `ask_user` and `web_fetch` tools**:\n  - Exposes `ask_user` on root sessions supporting `elicitation` (via typed in-process callbacks or ACP `elicitation/create`) with single-select, multi-select, and optional custom notes.\n  - Adds `web_fetch` (`WebFetch`) for bounded streaming HTTP/HTTPS page fetching (2 MB cap), strict redirect validation, and readable HTML text extraction.\n\n## Changed\n\n- **Conversation polish and upgraded built-in tools (`SystemPrompt`, `AgentTools`, `ShellContext`, `Support`)**:\n  - Refined `SystemPrompt` formatting guidance, `#L<line>` editor link jumping in `ShellContext`, UTF-8 codepoint-safe `boundedText` and background line truncation, and live foreground `bash` streaming.\n  - Upgraded `read` (local `.png`/`.jpg`/`.gif`/`.webp` images, EOF hints, pagination cursors), `edit` (diagnostics, CRLF/LF mismatch hints, unified patches for large files), `grep` (`glob`, `caseInsensitive`, `literal`, `context`, `mode`, directory-safe `skipDescendants`), `list` (`depth`), and `bash` (`cwd`, `description`, `rawOutput`).\n\n## Fixed\n\n- **Cross-thread socket metrics race (`UnixSocketPeer.metrics`)**: Replaced `ObservationRegistrar` on lock-protected counters with lock-serialized `observeMetrics` subscriptions invoked outside `self.lock`.\n\n## Requirements\n\n- Apple silicon Mac running macOS 27 or later.\n",
-    "assets": [
-      {
-        "name": "Atrium-0.26.0-macos-arm64.zip",
-        "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.26.0/Atrium-0.26.0-macos-arm64.zip"
-      },
-      {
-        "name": "Atrium-0.26.0-macos-arm64.zip.sha256",
-        "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.26.0/Atrium-0.26.0-macos-arm64.zip.sha256"
       }
     ]
   }
