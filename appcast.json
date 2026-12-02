@@ -1,5 +1,24 @@
 [
   {
+    "version": "0.35.1",
+    "tag": "v0.35.1",
+    "title": "Atrium 0.35.1",
+    "prerelease": false,
+    "published_at": "2026-12-02T11:43:44Z",
+    "url": "https://github.com/chenkeyv/atrium-releases/releases/tag/v0.35.1",
+    "notes": "Switching back to the Terminal workspace or between terminal tabs no longer flickers or replays accumulated output into the buffer, while preserving background flood protection via sustained high-output detection, bounded LRU surface retention, exact initial surface sizing, and DEC Mode 2026 synchronized replay.\n\n## Changes\n\n- **Flood-Triggered & LRU Surface Retention (`TerminalStore`, `TerminalHost`, `TerminalProtocol`)**:\n  - Added `HighOutputPolicy` (default 1 s window, 256 KiB/window, 2 consecutive windows, 2 s cooldown; resets on cooldown, prompt, or exit) and backward-compatible `TerminalSnapshot.highOutput` (`decodeIfPresent` defaults to `false` for older daemons and saved records).\n  - Kept non-flooding hidden `TerminalSurfaceView` instances alive across workspace and tab switches up to `maxHiddenSurfaces` (8, LRU), releasing hidden surfaces after `hiddenSurfaceGrace` (2 s) only when sustained `highOutput` is active or LRU capacity is exceeded.\n  - Unified surface teardown into `removeSurface(_:)` across close, flood release, relay exit, and remote daemon removal, and guarded `surface(for:)` against self-eviction when `maxHiddenSurfaces` is `0`.\n- **Mounted Hide/Unhide & Exact Initial Sizing (`TerminalDrawerPresenter`, `TerminalDrawerView`, `TerminalSurface`, `TerminalSurfaceView`)**:\n  - Kept already-live `TerminalSurfaceView` instances mounted inside `TerminalSurfaceHost` while hidden (relying on AppKit `viewDidHide()`/`viewDidUnhide()` occlusion instead of tearing down and recreating the host view).\n  - Initialized newly attached surfaces from `expectedSurfaceFrame` and the window's `backingScaleFactor` instead of a hardcoded `640 × 300` frame, and synchronized geometry before un-occluding in `viewDidUnhide()`.\n- **Synchronized Replay & Thread-Safe PTY Spawn (`TerminalReplay`, `TerminalHost`, `TerminalShell`)**:\n  - Added `TerminalReplay.removingSynchronizedUpdates(from:)` to strip inner `CSI ? 2026 h/l` toggles (including compound private modes, leading zeros, and repeated `ESC`, while preserving opaque OSC/DCS/APC strings and `DECRQM` queries) and wrapped non-empty attach replays in `\\x1b[?2026h`…`\\x1b[?2026l` so Ghostty commits one atomic frame.\n  - Serialized `openpty()` in `TerminalPTY.spawn` with `openptyLock` to eliminate transient macOS `ptsname()` races (`EIO`) under concurrent PTY spawns.\n\n## Verification\n\n- Full `swift test` passes with `LIBDISPATCH_COOPERATIVE_POOL_STRICT=1` and isolated `CFFIXED_USER_HOME`: 3,251 tests across all seven test targets (`AtriumUITests` 1,360, `AtriumCoreTests` 1,372, `AtriumAgentTests` 372, `AtriumNvimTests` 65, `ACPTests` 64, `AtriumSyntaxTests` 14, `AtriumComputerTests` 4).\n- Python unittests (`python3 -m unittest discover -s scripts -p 'test_*.py'`, 72 tests) pass.\n\n## Requirements\n\n- Apple silicon Mac running macOS 27 or later.\n",
+    "assets": [
+      {
+        "name": "Atrium-0.35.1-macos-arm64.zip",
+        "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.35.1/Atrium-0.35.1-macos-arm64.zip"
+      },
+      {
+        "name": "Atrium-0.35.1-macos-arm64.zip.sha256",
+        "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.35.1/Atrium-0.35.1-macos-arm64.zip.sha256"
+      }
+    ]
+  },
+  {
     "version": "0.35.0",
     "tag": "v0.35.0",
     "title": "Atrium 0.35.0",
@@ -357,25 +376,6 @@
       {
         "name": "Atrium-0.27.1-macos-arm64.zip.sha256",
         "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.27.1/Atrium-0.27.1-macos-arm64.zip.sha256"
-      }
-    ]
-  },
-  {
-    "version": "0.27.0",
-    "tag": "v0.27.0",
-    "title": "Atrium 0.27.0",
-    "prerelease": false,
-    "published_at": "2026-11-25T00:01:21Z",
-    "url": "https://github.com/chenkeyv/atrium-releases/releases/tag/v0.27.0",
-    "notes": "This release replaces file-only session and memory persistence with a bundled, relocatable PostgreSQL 17 runtime managed by `atriumd`, adds indexed full-text search across English and Chinese transcripts, and introduces bidirectional cursor-based synchronization with an optional remote PostgreSQL server.\n\n## Added\n\n- **Bundled PostgreSQL 17 runtime (`EmbeddedPostgresHost`, `PostgresDB`, `PostgresSchema`, `scripts/postgres/fetch.py`)**:\n  - Bundles a self-contained, relocatable PostgreSQL 17 runtime (`initdb`, `pg_ctl`, `pg_isready`, `postgres`, `pg_dump`, `pg_restore`, `pg_trgm`, ICU, LZ4, Zstd, OpenSSL, Kerberos) inside `Atrium.app/Contents/SharedSupport/Postgres`, accompanied by PostgreSQL and `postgres-nio` notices in `ThirdPartyNotices/`.\n  - `EmbeddedPostgresHost` manages cluster initialization (`UTF8` / `en_US.UTF-8`), Unix Domain Socket connections (`<=95`-byte safe paths), `lz4` WAL and TOAST compression, stale `postmaster.pid` recovery (ignoring foreign `EPERM` PIDs), and clean lifecycle shutdown inside `atriumd`.\n  - `PostgresSchema` runs advisory-locked migrations creating `sessions`, `transcript_items`, `agent_sessions`, `agent_messages`, `agent_updates`, `agent_delegates`, `memory_claims`, `memory_sessions`, `memory_forgetting`, `memory_meta`, and `sync_state` tables with `pg_trgm` GIN indexes and optional `pgvector` probing.\n- **PostgreSQL session, internal agent, and long-term memory stores (`PostgresSessionStore`, `PostgresAgentHistoryStore`, `PostgresMemoryStore`)**:\n  - Persists active sessions incrementally via `(seq, revision)` deltas, supports backward/forward `.user`-aligned pagination, full-text EN+ZH `pg_trgm` search (`history/search`), soft-delete tombstones, and immediate write-ahead persistence on turn boundaries so `SIGKILL` restarts cleanly mark interrupted turns.\n  - Moves native agent continuity (`agent_sessions`, `fork` subagent scoping) and long-term memory (claims, session summaries, forgetting rules, maintenance metadata) into PostgreSQL without creating new `.jsonl` files or writing wire traces.\n  - Provides non-destructive, idempotent legacy migrators (`LegacySessionMigrator`, `LegacyAgentHistoryMigrator`, `LegacyMemoryMigrator`) for existing disk histories and memory files.\n- **Bidirectional remote PostgreSQL synchronization (`PostgresSyncEngine`, `StorageSyncConfigStore`)**:\n  - Stores non-secret sync settings in `~/.config/atrium/storage.json` while isolating credentials in `0o600` `storage-credentials.json`.\n  - Executes transactional Push-then-Pull batch sync over TLS (`disable`, `prefer`, `require`, `verify-full`) using shared monotonic `atrium_sync_seq` cursors, deterministic Last-Writer-Wins (`updated_at`, `updated_by_device_id`) conflict resolution, foreign-key-safe parent session pre-sync, tombstone propagation, zero-echo device tracking, and credential sanitization on errors.\n- **Daemon Protocol v19 RPCs and Settings UI (`DaemonProtocol`, `DaemonServer`, `MemoryPage`)**:\n  - Bumps `DaemonProtocol.version` to `19` with `history/search` (available locally and to remote Mac apps) and local `storage/status`, `storage/configure`, `storage/test_connection`, `storage/sync_now`, `memory/status`, and `memory/clear` RPCs.\n  - Adds **Settings › Memory › Storage & Remote Sync** with local PostgreSQL 17 status and database size, remote PostgreSQL URL/password/SSL mode inputs, **Test Connection**, **Save**, and **Sync Now** controls, plus Simplified Chinese localizations.\n\n## Changed\n\n- **Test & CI isolation (`Makefile`, `ci.yml`, `release.yml`, `IdleSessionSwapTests`)**:\n  - Updated `deps` and CI/Release workflows to stage PostgreSQL 17 before building and testing, verified relocatable `@rpath` linking and strict bundle signing in `Contents/SharedSupport/Postgres`, and isolated test daemons to dedicated state directories and ports (`ATRIUM_DISABLE_POSTGRES=1` kept where `.jsonl` wire traces are directly inspected).\n\n## Requirements\n\n- Apple silicon Mac running macOS 27 or later.\n",
-    "assets": [
-      {
-        "name": "Atrium-0.27.0-macos-arm64.zip",
-        "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.27.0/Atrium-0.27.0-macos-arm64.zip"
-      },
-      {
-        "name": "Atrium-0.27.0-macos-arm64.zip.sha256",
-        "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.27.0/Atrium-0.27.0-macos-arm64.zip.sha256"
       }
     ]
   }
