@@ -1,5 +1,24 @@
 [
   {
+    "version": "0.35.4",
+    "tag": "v0.35.4",
+    "title": "Atrium 0.35.4",
+    "prerelease": false,
+    "published_at": "2026-12-03T12:20:33Z",
+    "url": "https://github.com/chenkeyv/atrium-releases/releases/tag/v0.35.4",
+    "notes": "Fixes a main-thread deadlock when quitting Atrium during software updates (and `Quit and Stop All Agents`), and makes SSH tunnel helper commands immediately cancellable on teardown.\n\n## Changes\n\n- **Defer Programmatic Termination off `MainActor` / `DispatchQueue.main` (`AppDelegate`, `ShellActions`)**:\n  - Added `AppDelegate.requestTermination(terminate:)` using `RunLoop.main.perform` so `NSApp.terminate(nil)` runs from `RunLoop.main` outside any active `MainActor` task stack.\n  - Because `AppDelegate.applicationShouldTerminate(_:)` returns `.terminateLater` and calls `NSApp.reply(toApplicationShouldTerminate:)` from an async `MainActor` `Task`, invoking `NSApp.terminate(nil)` synchronously inside `UpdateController.install(relaunch:)` or `quitAndStopAgents()` previously trapped AppKit in `-[NSApplication _shouldTerminate]`'s nested run loop while `DispatchQueue.main` could not re-entrantly drain the reply task.\n  - Updated `UpdateController(terminate:)`, `actions.terminate`, `quitAndStopAgents()`, and `ShellActions` default termination closures to use `AppDelegate.requestTermination()`.\n- **Cancellable SSH Tunnel Commands (`SSHTunnel`)**:\n  - Added `SSHTunnel.runCommand(_:environment:timeout:)` backed by `RunningCommand` and `withTaskCancellationHandler` and wired `SSHTunnel`'s default `Environment.run` closure through it, so cancelling `supervise` during `stopAsync()` terminates in-flight `ssh` helper commands promptly instead of waiting up to the command/supervise timeout.\n- **Regression Tests (`ShellLifecycleTests`, `SSHTunnelTests`)**:\n  - Added `requestTerminationRunsOnMainRunLoopRatherThanMainQueue` verifying `AppDelegate.requestTermination` defers off the calling `MainActor` turn onto `CFRunLoopRunInMode(.defaultMode, ...)`.\n  - Added `runCommandCancelsPromptlyWhenTaskIsCancelled` verifying an active subprocess spawned via `SSHTunnel.runCommand` terminates promptly on task cancellation.\n\n## Verification\n\n- Full `swift test` with isolated `CFFIXED_USER_HOME` passes: 3,258 tests across all seven test targets (`AtriumUITests` 1,364, `AtriumCoreTests` 1,373, `AtriumAgentTests` 374, `AtriumNvimTests` 65, `ACPTests` 64, `AtriumSyntaxTests` 14, `AtriumComputerTests` 4).\n- Targeted `ShellLifecycleTests` (11 tests) and `SSHTunnelTests` (30 tests) pass.\n- Python unittests (`python3 -m unittest discover -s scripts -p 'test_*.py'`, 72 tests) pass.\n\n## Requirements\n\n- Apple silicon Mac running macOS 27 or later.\n",
+    "assets": [
+      {
+        "name": "Atrium-0.35.4-macos-arm64.zip",
+        "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.35.4/Atrium-0.35.4-macos-arm64.zip"
+      },
+      {
+        "name": "Atrium-0.35.4-macos-arm64.zip.sha256",
+        "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.35.4/Atrium-0.35.4-macos-arm64.zip.sha256"
+      }
+    ]
+  },
+  {
     "version": "0.35.2",
     "tag": "v0.35.2",
     "title": "Atrium 0.35.2",
@@ -357,25 +376,6 @@
       {
         "name": "Atrium-0.29.0-macos-arm64.zip.sha256",
         "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.29.0/Atrium-0.29.0-macos-arm64.zip.sha256"
-      }
-    ]
-  },
-  {
-    "version": "0.28.0",
-    "tag": "v0.28.0",
-    "title": "Atrium 0.28.0",
-    "prerelease": false,
-    "published_at": "2026-11-25T02:18:30Z",
-    "url": "https://github.com/chenkeyv/atrium-releases/releases/tag/v0.28.0",
-    "notes": "This update refactors Atrium's PostgreSQL memory model into a conflict-free multi-device schema, moves memory maintenance in-process inside `atriumd` with advisory locking and event-driven wakeups, and reuses session working notes and history maps during extraction.\n\n## Changed\n\n- **Multi-device sync-safe PostgreSQL memory model (Schema v3, `PostgresMemoryStore`, `PostgresSyncEngine`)**:\n  - Bumped `PostgresSchema.currentVersion` to `3` with automatic, idempotent v2-to-v3 backfill from legacy monolithic `memory_meta('state')` blobs.\n  - Added `through_turn`, `withheld`, and `filename` columns directly on `memory_sessions`, storing unconsolidated candidates as individual `memory_claims` rows (`status = 'pending'`) so concurrent extraction on multiple Macs merges cleanly without overwriting each other.\n  - Added synced `memory_watermarks` using monotonic CRDT merge (`GREATEST` on `cleared_through_turn` and date-ordered `nightly_through_turn` with zero-echo hybrid merge reconciliation) in `PostgresSyncEngine`.\n  - Moved device-local operational state (`failures`, `retryAfter`, `sources_index`, and migration markers) into local-only `memory_local_state`, excluded local keys from `memory_meta` replication, and added `IS DISTINCT FROM` write guards across `PostgresMemoryStore.writeState` to eliminate cross-device sync echoes.\n- **In-process memory maintenance, PG advisory locks, and event-driven scheduling (`atriumd`, `MemoryMaintenanceScheduler`, `MemoryMaintenance`, `AtriumNativeRuntime`, `PostgresDB`)**:\n  - Added `PostgresDB.withAdvisoryLock(key:)` (`PostgresSchema.memoryMaintenanceLockKey`) so `MemoryMaintenance` coordinates via PostgreSQL session advisory locks with guaranteed cleanup on cancellation instead of local file locks.\n  - Wired `MemoryMaintenanceScheduler` inside `atriumd` to execute in-process against the daemon's shared PostgreSQL pool and cached `AtriumNativeRuntime` provider/model catalog with a 30-minute PostgreSQL consolidation cooldown.\n  - Added debounced event-driven wakeups (`notifyWorkAvailable()`) connected to `Session` / `SessionStore` task completion (`onEnded` / `onSessionEnded`), remote PostgreSQL sync pulls (`DaemonServer` / `PostgresSyncEngine`), and initial legacy migration completion.\n- **Session working notes & history map reuse during extraction (`MemorySources`, `MemoryMaintenance`)**:\n  - Passed redacted, forgetting- and clear-filtered `SessionNotes` and root `HistoryNode` summaries as read-only reference context during initial session extraction while preserving strict verbatim-quote validation against raw conversation messages.\n\n## Fixed\n\n- **Brand-new PostgreSQL database first-run maintenance (`PostgresMemoryStore`)**:\n  - Replaced random fallback UUIDs on empty databases with a deterministic `defaultGeneration` sentinel so initial `MemoryMaintenance` extraction runs complete cleanly without false generation-mismatch cancellation.\n\n## Requirements\n\n- Apple silicon Mac running macOS 27 or later.\n",
-    "assets": [
-      {
-        "name": "Atrium-0.28.0-macos-arm64.zip",
-        "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.28.0/Atrium-0.28.0-macos-arm64.zip"
-      },
-      {
-        "name": "Atrium-0.28.0-macos-arm64.zip.sha256",
-        "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.28.0/Atrium-0.28.0-macos-arm64.zip.sha256"
       }
     ]
   }
