@@ -1,5 +1,24 @@
 [
   {
+    "version": "0.35.2",
+    "tag": "v0.35.2",
+    "title": "Atrium 0.35.2",
+    "prerelease": false,
+    "published_at": "2026-12-03T05:41:15Z",
+    "url": "https://github.com/chenkeyv/atrium-releases/releases/tag/v0.35.2",
+    "notes": "Polishes Atrium Agent's conversation output and tool presentation — adding root-session progress commentary and self-contained final answers, workspace-relative file tool titles with read line ranges, recursive `{a,b}` glob brace expansion, and bold + inline-code rendering across live and historical thought views.\n\n## Changes\n\n- **Agent Progress Commentary, Self-Contained Answers & Code Mode Guidance (`SystemPrompt`)**:\n  - Updated root-session identity instructions (`identitySection(readOnly:includeCommentary:)`) to open multi-step tasks with a brief one-sentence plan, share concise milestone commentary updates between tool phases, and deliver self-contained final answers (keeping `.explore` and `.general` subagents quiet and report-only).\n  - Added citation line-number restraint so the agent cites observed line numbers instead of spending extra tool calls purely to look up line numbers.\n  - Strengthened `run_code` prompt guidance with a concrete `parallel([(\"read\", ...), (\"grep\", ...)])` example over sequential `bash` calls, and added user-language UI description guidance to `bash` and `run_code` schemas.\n- **Relative Tool Paths & Recursive Glob Brace Expansion (`AgentTools`, `CodeModeRunner`)**:\n  - Added `displayPath(_:)` relative to the session working directory for `read`, `list`, `edit`, and `write` tool titles (preserving canonical absolute paths in tool `locations`), and appended `:offset–end` or `:offset` line ranges to `read` titles when specified.\n  - Extended `globRegex(_:basenameMatch:)` with recursive `{a,b}` brace expansion (up to depth 4, with literal fallback for unmatched or single-branch braces) and updated the `glob` tool schema description.\n- **Rich Bold & Inline-Code Thought Rendering (`ThoughtTextView`, `ThoughtPreviewRow`, `LiveThoughtPreviewView`, `ToolRowViews`, `ThoughtRuns`, `ConversationTypography`)**:\n  - Added `ThoughtInlineSpans` (shared CommonMark-compliant `**bold**` and inline `` `code` `` parser with flanking-delimiter rules, `/**/` exclusion, and bold-nested code styling; `InlineCodeSpans` delegates to it) and `ConversationTypography.thoughtBoldNative`.\n  - Wired attributed bold and inline-code rendering into `ThoughtScrollView`, `ThoughtRowView`, and `LiveThoughtPreviewView` via `ThoughtPreviewLayout.lastAttributedLines`, while `ThoughtTail.removingEmphasis(from:keepStrong:)` and `ThoughtRun.rawTail` / `styledTail` strip single `*italic*` / `_italic_` markers in live previews without breaking `**bold**` spans.\n\n## Verification\n\n- Full `swift test` passes with `LIBDISPATCH_COOPERATIVE_POOL_STRICT=1` and isolated `CFFIXED_USER_HOME`: 3,255 tests across all seven test targets (`AtriumUITests` 1,362, `AtriumCoreTests` 1,372, `AtriumAgentTests` 374, `AtriumNvimTests` 65, `ACPTests` 64, `AtriumSyntaxTests` 14, `AtriumComputerTests` 4).\n- Python unittests (`python3 -m unittest discover -s scripts -p 'test_*.py'`, 72 tests) pass.\n\n## Requirements\n\n- Apple silicon Mac running macOS 27 or later.\n",
+    "assets": [
+      {
+        "name": "Atrium-0.35.2-macos-arm64.zip",
+        "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.35.2/Atrium-0.35.2-macos-arm64.zip"
+      },
+      {
+        "name": "Atrium-0.35.2-macos-arm64.zip.sha256",
+        "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.35.2/Atrium-0.35.2-macos-arm64.zip.sha256"
+      }
+    ]
+  },
+  {
     "version": "0.35.1",
     "tag": "v0.35.1",
     "title": "Atrium 0.35.1",
@@ -357,25 +376,6 @@
       {
         "name": "Atrium-0.28.0-macos-arm64.zip.sha256",
         "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.28.0/Atrium-0.28.0-macos-arm64.zip.sha256"
-      }
-    ]
-  },
-  {
-    "version": "0.27.1",
-    "tag": "v0.27.1",
-    "title": "Atrium 0.27.1",
-    "prerelease": false,
-    "published_at": "2026-11-25T01:35:50Z",
-    "url": "https://github.com/chenkeyv/atrium-releases/releases/tag/v0.27.1",
-    "notes": "This update fixes PostgreSQL recall, forgetting, and memory maintenance regressions introduced in the storage migration and eliminates hot-path transaction and query overhead across Atrium's native agent runtime.\n\n## Fixed\n\n- **PostgreSQL cross-session `recall` and forgetting enforcement (`AgentSession`, `PostgresMemoryStore`)**:\n  - Updated `recall(\"session:...\")` to read `MemoryStore` forgetting rules asynchronously from PostgreSQL and load referenced transcripts from `PostgresAgentHistoryStore` instead of reading missing `.jsonl` / `state.json` files on disk.\n  - Updated `PostgresMemoryStore.insertForgetting` from `ON CONFLICT DO NOTHING` to `ON CONFLICT DO UPDATE` (when `reason` or `deleted_at` changes) so incremental `MemoryForgetting.throughTurns` updates persist across runs and sync.\n  - Updated `PostgresMemoryStore.clear()` to capture `(session, turn)` watermarks from existing `memory_claims` and `pending` candidates alongside `sessions`, matching file-store suppression guarantees.\n  - Wired `AgentServer` to construct a `PostgresMemoryStore` when an external `PostgresAgentHistoryStore` is provided, and made `MemoryMaintenanceCommand` derive its PG discovery `stateDirectory` from `ATRIUM_MEMORY_EVENT_DIRECTORY` when overridden.\n- **Task deletion cleanup for `agent_sessions` (`PostgresSessionStore`)**:\n  - Soft-deleting a session in `PostgresSessionStore.softDeleteSession` now also soft-deletes its orphaned `agent_sessions` and child subagent rows once no other active `sessions` row references that `nativeSessionID`, preventing deleted tasks from lingering or being re-learned by memory maintenance.\n\n## Changed\n\n- **PostgreSQL schema v2 migration & search indexing (`PostgresSchema`, `PostgresMemoryStore`)**:\n  - Bumped `PostgresSchema.currentVersion` to `2` with additive `agent_sessions` metadata columns (`cwd_path`, `source`, `ended`, `model`, `user_turn_count`, `through_turn`, `fixed_prefix` with `lz4` compression, and `deleted_at`), automatic backfill from v1 `SessionEnvelope` JSONB rows, `parent_session_id` / top-level / `.user` transcript indexes, and combined `pg_trgm` GIN indexes (`idx_memory_claims_search_trgm`, `idx_memory_sessions_search_trgm`).\n  - Updated `PostgresMemoryStore.search()` to push all search terms (`ILIKE ALL`) onto the combined GIN-indexed expressions, match both `title` and `summary` on `memory_sessions`, order session hits by `ended_at DESC NULLS LAST`, and remove dead write-only `memory_meta('summary')` updates.\n- **Hot-path agent persistence & memory scanning (`PostgresAgentHistoryStore`, `AgentHistory`, `AgentSession`, `NativeRuntime`, `MemorySources`, `MemoryMaintenance`)**:\n  - Coalesced streamed text, thought, and forwarded subagent chunks inside `AgentSession` before persisting `agent_updates` so token streaming emits immediately without per-chunk PostgreSQL transaction commits.\n  - Separated `fixed_prefix` out of `agent_sessions.state` JSONB, added per-session serialization and sequence/existence caches in `PostgresAgentHistoryStore`, eliminated per-chunk `SELECT state::text` reads and no-op `model_usage`/`subagent_result` transactions, and combined end-of-turn `persistState()` writes.\n  - Replaced N+1 full-history loading in `listTopLevelSources()` with a single metadata query scoped by the 31-day maintenance window (preserving linked `nativeSessionID`s), added selective `load(includeUpdates:includeDelegates:)` and `loadChildren()`, guarded same-ID `fork` self-locking, and skipped idle `writeStateAsync(initial)` churn in PostgreSQL mode.\n\n## Requirements\n\n- Apple silicon Mac running macOS 27 or later.\n",
-    "assets": [
-      {
-        "name": "Atrium-0.27.1-macos-arm64.zip",
-        "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.27.1/Atrium-0.27.1-macos-arm64.zip"
-      },
-      {
-        "name": "Atrium-0.27.1-macos-arm64.zip.sha256",
-        "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.27.1/Atrium-0.27.1-macos-arm64.zip.sha256"
       }
     ]
   }
