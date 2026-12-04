@@ -1,5 +1,24 @@
 [
   {
+    "version": "0.35.5",
+    "tag": "v0.35.5",
+    "title": "Atrium 0.35.5",
+    "prerelease": false,
+    "published_at": "2026-12-04T03:04:03Z",
+    "url": "https://github.com/chenkeyv/atrium-releases/releases/tag/v0.35.5",
+    "notes": "Introduces semantic vertical spacing in Atrium's native Markdown reply renderer (matching the web client's rhythm) and adds blank-line and scannability guidance to AtriumAgent's system prompt.\n\n## Changes\n\n- **Semantic Reply Block Spacing (`TurnBlocks`, `TextLayoutService`, `ConversationTurnView`, `MarkdownBlocksView`)**:\n  - Added `ReplyBlockRole` (`.heading`, `.paragraph`, `.listItem`, `.standalone`) and `TurnBlock.leadingReplyRole` / `trailingReplyRole` to classify adjacent reply blocks semantically.\n  - Added `TurnMetrics.gap(between:and:)` replacing the uniform `8 pt` (`AtriumSpace.xs`) gap: `16 pt` (`AtriumSpace.md`) before headings for clear section breaks, `12 pt` (`AtriumSpace.sm`) between paragraphs, after lists, and around tables, code blocks, quotes, and rules, and `8 pt` (`AtriumSpace.xs`) after headings, between list items, and between a lead-in paragraph and its list.\n  - Updated `TurnText.prose(_:style:)`, `TurnRowView.layout(width:)`, and `MarkdownBlocksView.apply(_:width:)` to use semantic gaps while keeping streaming (per-block) and settled (merged prose) heights aligned without shifting.\n  - Preserved `leadingRole` and `trailingRole` on `BlockGeometry` and updated `ConversationTurnView.estimate(_:)` so evicted multi-block turns keep accurate height estimates before re-layout completes.\n- **AtriumAgent Output Spacing & Scannability Guidance (`SystemPrompt`)**:\n  - Added a rule to `outputFormatSection` (shared across root and child agents) requiring blank lines between paragraphs, headings, lists, tables, and fenced code blocks, keeping paragraphs to 1–3 sentences, and breaking multi-item inventories or findings into short bullet lists instead of dense prose blocks.\n- **Regression Tests (`ConversationTurnViewTests`, `LayoutRelations`, `UpdatePanelViewTests`, `HarnessPromptRegressionTests`)**:\n  - Updated `LayoutRelations.turn(_:)` and `UpdatePanelViewTests` to verify semantic gaps between sibling block views.\n  - Added `replyUsesSemanticSpacingAndMatchesStreamingToSettledHeight` (verifying semantic gap tiers, `NSParagraphStyle.paragraphSpacing`, and streaming-vs-settled height parity across `12`, `15`, and `20 pt` sizes) and `evictedMultiBlockReplyEstimateMatchesAppliedHeight`.\n  - Extended `systemPromptIncludesCommentarySelfContainedFinalAndCodeModeGuidance` to verify the blank-line and scannability rule in root and child prompts.\n\n## Verification\n\n- Full `swift test` with isolated `CFFIXED_USER_HOME` passes: 3,260 tests across all seven test targets (`AtriumUITests` 1,366, `AtriumCoreTests` 1,373, `AtriumAgentTests` 374, `AtriumNvimTests` 65, `ACPTests` 64, `AtriumSyntaxTests` 14, `AtriumComputerTests` 4).\n- Python unittests (`python3 -m unittest discover -s scripts -p 'test_*.py'`, 72 tests) pass.\n\n## Requirements\n\n- Apple silicon Mac running macOS 27 or later.\n",
+    "assets": [
+      {
+        "name": "Atrium-0.35.5-macos-arm64.zip",
+        "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.35.5/Atrium-0.35.5-macos-arm64.zip"
+      },
+      {
+        "name": "Atrium-0.35.5-macos-arm64.zip.sha256",
+        "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.35.5/Atrium-0.35.5-macos-arm64.zip.sha256"
+      }
+    ]
+  },
+  {
     "version": "0.35.4",
     "tag": "v0.35.4",
     "title": "Atrium 0.35.4",
@@ -357,25 +376,6 @@
       {
         "name": "Atrium-0.29.2-macos-arm64.zip.sha256",
         "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.29.2/Atrium-0.29.2-macos-arm64.zip.sha256"
-      }
-    ]
-  },
-  {
-    "version": "0.29.0",
-    "tag": "v0.29.0",
-    "title": "Atrium 0.29.0",
-    "prerelease": false,
-    "published_at": "2026-11-25T07:41:53Z",
-    "url": "https://github.com/chenkeyv/atrium-releases/releases/tag/v0.29.0",
-    "notes": "This update upgrades Atrium's built-in agent to search and recall across all synced agent transcripts, index subagent message search with PostgreSQL Schema v4, manage durable memories with direct saves, 60-day staleness tracking, and cold-reset refreshes, and hydrate Atrium sessions resumed from another synced Mac.\n\n## Added\n\n- **Cross-agent transcript search and verbatim recall (`PostgresSessionStore`, `AgentSession`, `AgentTools`, `SystemPrompt`)**:\n  - Added `PostgresSessionStore.searchTranscripts` with multi-term `pg_trgm` query pushdown, macOS symlink path variants, and 1-based user turn calculation, plus `loadSession(nativeSessionID:)` backed by `idx_sessions_native_id`.\n  - Extended `memory_search` with `all_workspaces` and `include_sessions` options to search synced Claude Code, Codex, Kiro, and Atrium transcripts alongside durable claims and compacted summaries, applying secret redaction and forgetting rules.\n  - Extended `recall` to resolve `session:event:<uuid>/turn:<n>` handles from synced session transcripts and fall back to `PostgresSessionStore.loadSession(nativeSessionID:)` for unhydrated remote `session:<nativeUUID>/turn:<n>` handles.\n- **Direct memory save (`AgentTools`, `AgentSession`, `MemoryClaims`, `PostgresMemoryStore`)**:\n  - Added the top-level `memory_save` tool (hidden from subagents) with secret redaction, text normalization deduplication, repository/global scoping rules, and forgetting enforcement.\n\n## Changed\n\n- **PostgreSQL Schema v4 and indexed subagent recall (`PostgresSchema`, `PostgresAgentHistoryStore`, `AgentSession`)**:\n  - Bumped `PostgresSchema.currentVersion` to `4` with LZ4-compressed `agent_messages.search_text`, an idempotent v3-to-v4 SQL backfill, `idx_agent_messages_search_trgm` (`GIN gin_trgm_ops`), and `idx_sessions_native_id`.\n  - Updated parent-session `recall(query:)` to query child subagent messages and notes via indexed `PostgresAgentHistoryStore.searchChildMessages` instead of hydrating every child session history.\n- **Memory staleness lifecycle and cold-reset refresh (`MemoryClaims`, `PostgresMemoryStore`, `MemoryMaintenance`, `AgentSession`)**:\n  - Wired `last_verified_at` and `stale` flags across file and PostgreSQL memory stores, marking unverified `project`, `decision`, and `commitment` claims older than 60 days as stale while keeping preferences and lessons fresh.\n  - Ranked non-stale claims ahead of stale ones and annotated `[stale]` in prompt summaries and search hits.\n  - Refreshed `<earlier_session_notes>` inside `state.fixedPrefix` on cold context resets while keeping warm-turn prompt caches frozen, and added per-run repository scope caching in `MemoryMaintenance` and `AgentSession`.\n- **Cross-device Atrium native session resume (`AtriumNativeRuntime`, `AtriumNativeConnection`, `AgentHistory`, `AgentServer`, `atriumd`)**:\n  - Wired `PostgresSessionStore` through `AtriumNativeRuntime`, `AgentServer`, and `atriumd`, automatically hydrating local `agent_messages`, `agent_updates`, `ContinuityPack`, model/effort configuration, and synced session notes from PostgreSQL when resuming an Atrium session synced from another device.\n\n## Requirements\n\n- Apple silicon Mac running macOS 27 or later.\n",
-    "assets": [
-      {
-        "name": "Atrium-0.29.0-macos-arm64.zip",
-        "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.29.0/Atrium-0.29.0-macos-arm64.zip"
-      },
-      {
-        "name": "Atrium-0.29.0-macos-arm64.zip.sha256",
-        "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.29.0/Atrium-0.29.0-macos-arm64.zip.sha256"
       }
     ]
   }
