@@ -1,5 +1,24 @@
 [
   {
+    "version": "0.35.9",
+    "tag": "v0.35.9",
+    "title": "Atrium 0.35.9",
+    "prerelease": false,
+    "published_at": "2026-12-08T13:44:30Z",
+    "url": "https://github.com/chenkeyv/atrium-releases/releases/tag/v0.35.9",
+    "notes": "Makes scheduled `monitor` tasks persistent by default with no arbitrary lifetime or consecutive autonomous follow-up hard cap, while adding per-monitor sliding-window wake throttling and exponential backoff to prevent runaway noisy monitors from flooding the LLM.\n\n## Changes\n\n- **Persistent Monitors & Unbounded Explicit Timeouts (`AgentSession`, `BackgroundTasks`, `AgentTools`, `Localizable.xcstrings`)**:\n  - Changed `monitor` so omitting `timeout` (or passing `persistent: true`) runs persistently without a 300-second auto-stop timeout, matching `bash(run_in_background: true)` until explicitly stopped or `max_runs` is reached.\n  - Removed the 3,600-second upper cap on explicit `timeout` values (requiring only finite values `>= 1` second, with `ContinuousClock.now` deadline overflow protection and `timeoutSeconds` exposed on `BackgroundTaskInfo`).\n  - Added `\"persistent\"` and optional `\"timeout\"` fields to `monitor`'s `rawOutput` and updated tool schema guidance and Chinese localization strings.\n- **Per-Monitor Sliding-Window Wake Throttling & Backoff (`BackgroundTasks`, `AgentSession`, `AgentTools`)**:\n  - Added `MonitorWakeThrottlePolicy` (default: `5` wakes per `600s` sliding window, exponential backoff starting at `60s` up to `900s`) tracked independently per monitor so one noisy monitor never starves or blocks other monitors or background commands.\n  - Coalesces accumulated reports during backoff into a single wakeup when cooldown expires (delivering the latest 10 reports with an omitted-count summary and acking the full backlog), emits a single throttle notice per backoff episode, automatically self-heals once the sliding window clears, resets on user prompts or re-enabling `atrium.autonomous_wake`, and bypasses backoff when a monitor finishes.\n  - Updated `monitor`'s `report_mode` description to warn against printing timestamps or volatile noise in `on_change` mode.\n- **Removal of Default Autonomous Turn Hard Cap (`AgentSession`, `NativeRuntime`, `AgentServer`)**:\n  - Changed `maxConsecutiveAutonomousTurns` to `Int?` defaulting to `nil` (instead of `5` / `20`), so long-running monitors and background tasks are not permanently paused by an arbitrary session-wide follow-up counter.\n- **Regression Tests (`BackgroundTaskTests`, `HarnessPromptRegressionTests`)**:\n  - Added `monitorDefaultsToPersistentAndHonorsExplicitTimeout`, `monitorAutonomousWakesHaveNoHardCapByDefault`, and `monitorWakeThrottleBackoffIsolationCoalescingAndRecovery` covering persistent defaults, long explicit timeouts, unbounded multi-window autonomous wakes, burst allowance, per-monitor isolation, coalesced backoff delivery, exponential escalation, window-expiry recovery, and completion bypass.\n\n## Verification\n\n- Full `swift test` with isolated `CFFIXED_USER_HOME` passes: 3,279 tests across 404 suites and all seven test targets (`AtriumCoreTests` 1,377, `AtriumUITests` 1,367, `AtriumAgentTests` 388, `AtriumNvimTests` 65, `ACPTests` 64, `AtriumSyntaxTests` 14, `AtriumComputerTests` 4).\n- Python unittests (`python3 -m unittest discover -s scripts -p 'test_*.py'`, 72 tests) pass.\n\n## Requirements\n\n- Apple silicon Mac running macOS 27 or later.\n",
+    "assets": [
+      {
+        "name": "Atrium-0.35.9-macos-arm64.zip",
+        "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.35.9/Atrium-0.35.9-macos-arm64.zip"
+      },
+      {
+        "name": "Atrium-0.35.9-macos-arm64.zip.sha256",
+        "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.35.9/Atrium-0.35.9-macos-arm64.zip.sha256"
+      }
+    ]
+  },
+  {
     "version": "0.35.7",
     "tag": "v0.35.7",
     "title": "Atrium 0.35.7",
@@ -357,25 +376,6 @@
       {
         "name": "Atrium-0.30.0-macos-arm64.zip.sha256",
         "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.30.0/Atrium-0.30.0-macos-arm64.zip.sha256"
-      }
-    ]
-  },
-  {
-    "version": "0.29.4",
-    "tag": "v0.29.4",
-    "title": "Atrium 0.29.4",
-    "prerelease": false,
-    "published_at": "2026-11-26T23:10:27Z",
-    "url": "https://github.com/chenkeyv/atrium-releases/releases/tag/v0.29.4",
-    "notes": "This update separates Atrium agent's background execution into event-driven background tasks and timer-scheduled monitors, removes synchronous waiting so the main session never blocks, and replaces worker polling loops with `kqueue`-backed `DispatchSource` I/O.\n\n## Changed\n\n- **Event-driven background tasks (`bash(run_in_background: true)`, `BackgroundTaskManager`)**:\n  - Background commands now always report lifecycle completion, failure, or timeout asynchronously, and optionally emit irregular runtime events via `event_pattern` (regular expression) or `stream_events: true` with burst debouncing and cooldown.\n  - Matched runtime events are stored in a dedicated bounded event buffer (`200` entries) so noisy log rollover never evicts unread signals.\n- **Timer-scheduled monitors (`monitor`, `MonitorSchedule`)**:\n  - Replaced long-lived monitor shell loops with native timer-scheduled single-run checks on a configurable `interval` (`1–3600s`, non-reentrant), with per-tick `tick_timeout`, optional `max_runs`, `timeout`, and `persistent`.\n  - Every tick updates the live pinned `BackgroundWorkList` strip immediately; `report_mode` (`\"on_change\"` default or `\"always\"`) and `notify` (`\"agent\"` default or `\"ui_only\"`) let monitors either wake the agent or emit lightweight UI notices without waking the LLM.\n- **Non-blocking main session & independent wake budgets (`AgentSession`, `AgentTools`, `SystemPrompt`, `AgentServer`)**:\n  - Removed synchronous `background_task(action=\"wait\")` and all `Waiter` infrastructure, keeping only non-blocking `list`, `output`, and `stop`.\n  - Separated `userTurnActive` from `autonomousTurnActive` so user prompts and `setOption` preempt in-flight autonomous turns cleanly instead of waiting or rejecting configuration changes.\n  - Split autonomous follow-up caps between background task events and periodic monitor reports so frequent monitor ticks never starve background task completions or failures, and enabled `enableAutonomousWake: !isAuxiliary` consistently in `AgentServer`.\n- **`DispatchSource` (`kqueue`) worker I/O (`BackgroundTaskManager.WorkerSession`)**:\n  - Replaced `BlockingIO` + `poll(2)` / `Thread.sleep` loops with `DispatchSourceRead`, `Process.terminationHandler`, and `DispatchSourceTimer` on a serial `DispatchQueue`, eliminating per-task blocked OS threads and idle polling wakeups while preserving `2048`-byte UTF-8 codepoint-safe line truncation and process-group teardown.\n\n## Fixed\n\n- **Two-phase event inbox (`peekNotifications` / `ackNotifications`)**:\n  - Autonomous turns now acknowledge delivered batches only after appending to session history, ensuring preempted autonomous turns never drop pending events and task completions/failures outrank routine monitor reports within the `8,192`-character batch budget without prematurely acknowledging deferred runtime events.\n- **Trailing UI background list updates (`publishBackground`)**:\n  - Added a trailing 500 ms scheduled flush so throttled output bursts never leave the pinned UI card stale after the final line arrives.\n\n## Requirements\n\n- Apple silicon Mac running macOS 27 or later.\n",
-    "assets": [
-      {
-        "name": "Atrium-0.29.4-macos-arm64.zip",
-        "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.29.4/Atrium-0.29.4-macos-arm64.zip"
-      },
-      {
-        "name": "Atrium-0.29.4-macos-arm64.zip.sha256",
-        "url": "https://github.com/chenkeyv/atrium-releases/releases/download/v0.29.4/Atrium-0.29.4-macos-arm64.zip.sha256"
       }
     ]
   }
